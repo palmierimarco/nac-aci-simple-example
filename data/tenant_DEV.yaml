@@ -1,0 +1,99 @@
+---
+apic:
+  tenants:
+    - name: DEV
+
+
+
+
+      bridge_domains:
+        - name: 10.1.200.0_24
+          unicast_routing: true
+          vrf: dev_vrf
+          subnets:
+            - ip: 10.1.200.1/24
+              primary_ip: true
+
+        - name: 10.1.201.0_24
+          unicast_routing: true
+          vrf: dev_vrf
+          subnets:
+            - ip: 10.1.201.1/24
+              primary_ip: true
+
+        - name: 10.1.202.0_24
+          unicast_routing: true
+          vrf: dev_vrf
+          subnets:
+            - ip: 10.1.202.1/24
+              primary_ip: true
+
+
+      application_profiles:
+        - name: vlans_anp
+          endpoint_groups:
+            - name: vlan200_epg
+              bridge_domain: 10.1.200.0_24
+              contracts:
+                providers:
+                  - permit-any-to-l3out_ct
+
+            - name: vlan201_epg
+              bridge_domain: 10.1.201.0_24
+              contracts:
+                providers:
+                  - permit-any-to-l3out_ct
+
+            - name: vlan202_epg
+              bridge_domain: 10.1.202.0_24
+              contracts:
+                providers:
+                  - permit-any-to-l3out_ct
+
+
+      filters:
+        - name: permit-any_filt
+          entries:
+            - name: permit-any
+              ethertype: ip
+              stateful: true
+
+
+      contracts:
+        - name: permit-any-to-l3out_ct
+          subjects:
+            - name: sbj
+              filters:
+                - filter: permit-any_filt
+
+
+      l3outs:
+        - name: DEV_L3Out
+          vrf: dev_vrf
+          domain: PhysicalDomL3
+
+          nodes:
+            - node_id: 101
+              router_id: 101.101.101.101
+              router_id_as_loopback: true
+            - node_id: 102
+              router_id: 101.101.101.102
+              router_id_as_loopback: true
+              interfaces:
+                - pod_id: 1
+                  node_id: 101
+                  node2_id: 102
+                  channel: vPC_firewall_PolGrp
+                  svi: true
+                  vlan: 3333
+                  ip_a: 14.14.14.1/24
+                  ip_b: 14.14.14.2/24
+                  ip_shared: 14.14.14.3/24
+
+          external_endpoint_groups:
+            - name: DEV_L3EPG
+              subnets:
+                - prefix: 0.0.0.0/0
+              contracts:
+                consumers:
+                  - permit-any-to-l3out_ct
